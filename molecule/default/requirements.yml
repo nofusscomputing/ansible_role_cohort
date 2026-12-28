@@ -1,0 +1,6 @@
+---
+collections:
+    # only required inside container
+  # - name: community.crypto
+    # Required as tests ran via docker
+  - name: community.docker

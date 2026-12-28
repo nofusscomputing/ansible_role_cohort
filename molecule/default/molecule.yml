@@ -1,7 +1,14 @@
 ---
 
+dependency:
+  name: galaxy
+  options:
+    force: true
+    requirements-file: ${MOLECULE_SCENARIO_DIRECTORY}/requirements.yml
+
 scenario:
   test_sequence:
+    - dependency
     - create
     - destroy
 
