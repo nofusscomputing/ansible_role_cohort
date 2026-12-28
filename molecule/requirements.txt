@@ -1,0 +1,5 @@
+
+# ansible-core==2.22
+
+molecule==26.12.0
+molecule-plugins[docker]==26.11.0

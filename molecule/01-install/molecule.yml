@@ -1,0 +1,19 @@
+---
+
+scenario:
+  test_sequence:
+    - prepare
+    - converge
+    - verify
+
+
+provisioner:
+
+  config_options:
+
+    defaults:
+      callbacks_enabled: ansible.builtin.junit
+      log_path: ${MOLECULE_PROJECT_DIRECTORY}/artifacts/ansible-install.log
+
+    tags:
+      run: install

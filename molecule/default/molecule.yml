@@ -1,0 +1,13 @@
+---
+
+scenario:
+  test_sequence:
+    - create
+    - destroy
+
+provisioner:
+
+  config_options:
+
+    defaults:
+      log_path: ${MOLECULE_PROJECT_DIRECTORY}/artifacts/ansible-default.log

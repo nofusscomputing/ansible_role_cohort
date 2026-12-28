@@ -1,0 +1,134 @@
+---
+
+- name: Prepare Molecule certificates
+  hosts: all
+  become: false
+  gather_facts: true
+  tags:
+    - always
+
+  vars:
+    cert_dir: "/home/{{ cohort_user }}/certs"
+    ca_subject: "/CN=Cohort CA"
+
+    receptor_certificates:
+      - filename: hub-server
+        node_id: node-1
+      - filename: worker-peer
+        node_id: node-2
+
+  tasks:
+
+
+    - name: Load defaults as rendered YAML
+      ansible.builtin.set_fact:
+        loaded_defaults: >-
+          {{ lookup('ansible.builtin.template', '../../defaults/main.yml')
+            | from_yaml }}
+
+
+    - name: Set variables only when undefined
+      ansible.builtin.set_fact:
+        "{{ item.key }}": "{{ item.value }}"
+      loop: "{{ loaded_defaults | dict2items }}"
+      when: item.key not in vars
+
+
+    - name: Install Python cryptography dependency
+      ansible.builtin.apt:
+        name: python3-cryptography
+        state: present
+        update_cache: true
+
+
+    - name: Check if CA private key exists
+      ansible.builtin.stat:
+        path: "{{ cert_dir }}/ca/ca.key"
+      register: ca_key
+      delegate_to: "{{ groups['all'] | first }}"
+
+
+    - name: Generate CA private key if it does not exist
+      when: not ca_key.stat.exists
+      delegate_to: "{{ groups['all'] | first }}"
+      block:
+
+
+        - name: Generate CA private key
+          community.crypto.openssl_privatekey:
+            path: "{{ cert_dir }}/ca/ca.key"
+
+
+        - name: Generate CA certificate signing request
+          community.crypto.openssl_csr:
+            path: "{{ cert_dir }}/ca/ca.csr"
+            privatekey_path: "{{ cert_dir }}/ca/ca.key"
+            common_name: Cohort CA
+            basic_constraints:
+              - CA:TRUE
+            basic_constraints_critical: true
+            key_usage:
+              - keyCertSign
+              - cRLSign
+            key_usage_critical: true
+
+
+        - name: Generate CA certificate
+          community.crypto.x509_certificate:
+            path: "{{ cert_dir }}/ca/ca.crt"
+            csr_path: "{{ cert_dir }}/ca/ca.csr"
+            privatekey_path: "{{ cert_dir }}/ca/ca.key"
+            provider: selfsigned
+
+
+    - name: Set ownership and permissions on all files
+      ansible.builtin.file:
+        path: "{{ cert_dir }}/ca/ca.crt"
+        mode: "0644"
+
+
+    - name: Generate node private keys
+      community.crypto.openssl_privatekey:
+        path: "{{ cert_dir }}/{{ cohort_node_type }}.key"
+
+
+    - name: Generate node certificate signing requests
+      community.crypto.openssl_csr:
+        path: "{{ cert_dir }}/{{ cohort_node_type }}-peer.csr"
+        privatekey_path: "{{ cert_dir }}/{{ cohort_node_type }}.key"
+        common_name: "{{ inventory_hostname }}"
+        subject_alt_name:
+          - "DNS:{{ inventory_hostname }}"
+          - "otherName:1.3.6.1.4.1.2312.19.1;UTF8:{{ inventory_hostname }}"
+
+
+    - name: Sign node certificates
+      community.crypto.x509_certificate:
+        path: "{{ cert_dir }}/{{ cohort_node_type }}-peer.crt"
+        csr_path: "{{ cert_dir }}/{{ cohort_node_type }}-peer.csr"
+        provider: ownca
+        ownca_path: "{{ cert_dir }}/ca/ca.crt"
+        ownca_privatekey_path: "{{ cert_dir }}/ca/ca.key"
+
+
+    - name: Sign node certificates
+      community.crypto.x509_certificate:
+        path: "{{ cert_dir }}/{{ cohort_node_type }}-server.crt"
+        csr_path: "{{ cert_dir }}/{{ cohort_node_type }}-peer.csr"
+        provider: ownca
+        ownca_path: "{{ cert_dir }}/ca/ca.crt"
+        ownca_privatekey_path: "{{ cert_dir }}/ca/ca.key"
+
+
+    - name: Find files in certificate directory
+      ansible.builtin.find:
+        paths: "{{ cert_dir }}"
+        file_type: file
+      register: cert_files
+
+
+    - name: Set ownership and permissions on all files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        mode: "0644"
+      loop: "{{ cert_files.files }}"

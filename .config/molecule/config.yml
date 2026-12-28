@@ -1,0 +1,94 @@
+---
+
+shared_state: true
+
+driver:
+  name: docker
+
+platforms:
+
+  - name: node-1
+    image: harbor.earth.nww/github/nofusscomputing/ansible-docker-os:dev-${ROLE_TEST_OS_NAME:-debian}-${ROLE_TEST_OS_VERSION:-12}
+    pre_build_image: true
+    override_command: false
+    published_ports:
+      - "2221:22"
+    cgroupns_mode: private
+    security_opts:
+      - writable-cgroups=true
+    capabilities:
+      - SYS_ADMIN
+    networks:
+      - name: cohort
+    volumes:
+      - ${MOLECULE_PROJECT_DIRECTORY}/artifacts/node-1/logs:/var/log
+      - ${MOLECULE_PROJECT_DIRECTORY}/artifacts/node-1/certs:/home/ansible/certs
+      - ${MOLECULE_PROJECT_DIRECTORY}/artifacts/ca:/home/ansible/certs/ca
+
+
+  - name: node-2
+    image: harbor.earth.nww/github/nofusscomputing/ansible-docker-os:dev-${ROLE_TEST_OS_NAME:-debian}-${ROLE_TEST_OS_VERSION:-13}
+    pre_build_image: true
+    override_command: false
+    published_ports:
+      - "2222:22"
+    cgroupns_mode: private
+    security_opts:
+      - writable-cgroups=true
+      - apparmor=unconfined
+    capabilities:
+      - SYS_ADMIN
+    networks:
+      - name: cohort
+    volumes:
+      - ${MOLECULE_PROJECT_DIRECTORY}/artifacts/node-2/logs:/var/log
+      - ${MOLECULE_PROJECT_DIRECTORY}/artifacts/node-2/certs:/home/ansible/certs
+      - ${MOLECULE_PROJECT_DIRECTORY}/artifacts/ca:/home/ansible/certs/ca
+
+
+provisioner:
+  name: ansible
+
+  connection_options:
+    ansible_connection: ansible.builtin.ssh
+    ansible_host: 127.0.0.1
+    ansible_user: root
+    ansible_password: admin
+    ansible_become: false
+    ansible_ssh_common_args: '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+
+  config_options:
+    defaults:
+      log_path: ${MOLECULE_PROJECT_DIRECTORY}/artifacts/ansible.log
+
+
+  env:
+    JUNIT_OUTPUT_DIR: ${MOLECULE_PROJECT_DIRECTORY}/artifacts/junit
+
+    JUNIT_INCLUDE_SETUP_TASKS_IN_REPORT: true
+    JUNIT_TEST_CASE_PREFIX: "TEST -"
+
+    RECEPTOR_VERSION: 1.6.11
+
+  log: true
+
+  inventory:
+
+    host_vars:
+    
+      node-1:
+        ansible_port: "2221"
+        cohort_node_type: hub
+
+      node-2:
+        ansible_port: "2222"
+        cohort_node_type: worker
+        cohort_peers:
+          - address: node-1:2222
+
+verifier:
+  name: ansible
+
+  env:
+
+    JUNIT_TEST_CASE_PREFIX: "TEST -"

@@ -1,0 +1,76 @@
+---
+
+- name: Verify Cohort role
+  hosts: all
+  become: false
+  tags:
+    - always
+
+  tasks:
+
+
+    - name: Load defaults as rendered YAML
+      ansible.builtin.set_fact:
+        loaded_defaults: >-
+          {{ lookup('ansible.builtin.template', '../../defaults/main.yml')
+            | from_yaml }}
+
+
+    - name: Set variables only when undefined
+      ansible.builtin.set_fact:
+        "{{ item.key }}": "{{ item.value }}"
+      loop: "{{ loaded_defaults | dict2items }}"
+      when: item.key not in vars
+
+
+    - name: Debug JUnit prefix
+      ansible.builtin.debug:
+        msg: "JUNIT_TEST_CASE_PREFIX={{ lookup('ansible.builtin.env', 'JUNIT_TEST_CASE_PREFIX') }}"
+      tags:
+        - always
+
+
+    - name: Verify Receptor binary exists
+      ansible.builtin.stat:
+        path: "{{ cohort_directory_receptor_install }}"
+      register: receptor_binary
+
+
+    - name: TEST - Assert Receptor is installed
+      ansible.builtin.assert:
+        that:
+          - receptor_binary.stat.exists
+          - receptor_binary.stat.executable
+
+
+    - name: Verify Receptor configuration exists
+      ansible.builtin.stat:
+        path: "/home/{{ cohort_user }}/{{ cohort_directory_receptor_conf }}/cohort.yaml"
+      register: receptor_config
+
+
+    - name: TEST - Assert Receptor configuration exists
+      ansible.builtin.assert:
+        that:
+          - receptor_config.stat.exists
+          - receptor_config.stat.isreg
+        success_msg: "passed"
+
+
+    - name: Populate service facts
+      ansible.builtin.service_facts:
+
+
+    - name: Print service facts
+      ansible.builtin.debug:
+        var: ansible_facts.services
+
+
+    - name: TEST - Assert service state
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['services'][cohort_service_name + '.service']['status'] == "enabled"
+          - ansible_facts['services'][cohort_service_name + '.service']['state'] == "running"
+        fail_msg: >-
+          status: {{ ansible_facts['services'][cohort_service_name + '.service']['status'] }}
+          state: {{ ansible_facts['services'][cohort_service_name + '.service']['state'] }}

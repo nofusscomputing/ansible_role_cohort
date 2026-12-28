@@ -1,0 +1,22 @@
+---
+
+- name: Converge
+  hosts: all
+  become: false
+  tags:
+    - install
+
+
+  tasks:
+
+    - name: Debug JUnit prefix
+      ansible.builtin.debug:
+        msg: "JUNIT_TEST_CASE_PREFIX={{ lookup('ansible.builtin.env', 'JUNIT_TEST_CASE_PREFIX') }}"
+      tags:
+        - always
+
+    - name: TEST - Execute cohort role
+      ansible.builtin.include_role:
+        name: nofusscomputing.cohort
+      tags:
+        - always
