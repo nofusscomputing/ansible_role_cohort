@@ -1,0 +1,46 @@
+---
+# Runtime settings
+allow_duplicates: false
+
+galaxy_info:
+
+  role_name: cohort
+
+  namespace: nofusscomputing
+
+  author: No Fuss Computing
+
+  description: A role for installing and configuring Cohort on a host.
+
+  issue_tracker_url: https://github.com/nofusscomputing/ansible_role_cohort/issues
+
+  license: AGPL-3.0-ONLY
+
+  min_ansible_version: '2.22'
+
+  github_branch: master
+
+  platforms:
+
+    - name: Debian
+      versions:
+        - 12
+        - 13
+
+    - name: Ubuntu
+      versions:
+        - 22
+        - 24
+
+  galaxy_tags:
+    - application
+    - infrastructure
+    - linux
+    # - windows
+
+    # NOTE: A tag is limited to a single word comprised of alphanumeric characters.
+    #       Maximum 20 tags per role.
+
+  standalone: false
+
+dependencies: []
