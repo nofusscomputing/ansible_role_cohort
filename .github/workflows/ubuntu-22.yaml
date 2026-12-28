@@ -1,0 +1,35 @@
+---
+
+name: 'Ubuntu 22'
+
+
+on:
+  # Pull Requests
+  #
+  # Must only run on event `pull_request` as there are jobs that are required
+  # to pass to meet QA. Forked PR's to only go to `feat-` branches which are
+  # intended to be merged to dev.
+  #
+  pull_request:
+    branches:
+      - '**'
+    types:
+      - opened
+      - synchronize    # covers commits
+      - reopened
+  push:
+    branches:
+      - '**'
+    tags:
+      - '*'
+
+
+jobs:
+
+
+  test:
+    uses: ./.github/workflows/test-os.yaml
+    with:
+      ROLE_TEST_OS_NAME: ubuntu
+      ROLE_TEST_OS_VERSION: '22'
+      PYTHON_VERSION: 3.12
