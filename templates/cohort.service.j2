@@ -1,0 +1,16 @@
+[Unit]
+Description=Cohort Command Mesh
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+User={{ cohort_user }}
+Group={{ cohort_group }}
+Environment="HOME=/home/{{ cohort_user }}"
+ExecStart={{ cohort_directory_receptor_install }}/receptor --config-v2 --config /home/{{ cohort_user }}/{{ cohort_directory_receptor_conf }}/cohort.yaml
+StandardOutput=append:{{ cohort_directory_receptor_log }}/{{ cohort_service_name }}.log
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+Alias={{ cohort_service_name }}.service

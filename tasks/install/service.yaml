@@ -1,0 +1,22 @@
+---
+
+
+- name: Create receptor's log folder
+  ansible.builtin.file:
+    path: "{{ cohort_directory_receptor_log }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+
+- name: Create receptor service
+  ansible.builtin.template:
+    src: templates/cohort.service.j2
+    dest: "{{ cohort_systemd_folder }}/{{ cohort_service_name }}.service"
+    mode: '0644'
+    owner: root
+    group: root
+  notify:
+    - Start Receptor
+    - Restart Receptor

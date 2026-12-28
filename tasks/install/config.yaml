@@ -1,0 +1,35 @@
+---
+
+- name: Create ansible group
+  ansible.builtin.group:
+    name: "{{ cohort_group }}"
+    state: present
+
+
+- name: Create ansible user
+  ansible.builtin.user:
+    name: "{{ cohort_user }}"
+    group: "{{ cohort_group }}"
+    create_home: true
+    state: present
+
+
+- name: Create receptor config dir
+  ansible.builtin.file:
+    path: "/home/{{ cohort_user }}/{{ cohort_directory_receptor_conf }}"
+    state: directory
+    owner: "{{ cohort_user }}"
+    group: "{{ cohort_group }}"
+    mode: '0750'
+
+
+- name: Deploy receptor config
+  ansible.builtin.template:
+    src: templates/receptor.yaml.j2
+    dest: "/home/{{ cohort_user }}/{{ cohort_directory_receptor_conf }}/cohort.yaml"
+    mode: '0644'
+    owner: "{{ cohort_user }}"
+    group: "{{ cohort_group }}"
+  diff: true
+  notify:
+    - Restart Receptor

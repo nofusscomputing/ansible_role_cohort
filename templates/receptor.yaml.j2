@@ -1,0 +1,80 @@
+---
+
+version: 2
+
+
+node:
+  id: {{ cohort_node_name }}
+
+
+log-level:
+  level: {{ cohort_log_level }}
+
+
+{% if cohort_node_type in [ 'app', 'host', 'hub', 'worker' ] -%}
+control-services:
+    - service: {{ cohort_node_type }}
+      {% if cohort_node_type in [ 'hub' ] -%}
+      filename: /home/{{ cohort_user }}/cohort.sock
+      permissions: 0660
+      {%- endif -%}
+
+      {#- {% if cohort_node_type in [ 'app', 'host', 'worker' ] -%}
+      tcplisten: "0.0.0.0:7323"
+      tls: {{ cohort_node_type }}-server
+      {%- endif %} #}
+
+{% endif %}
+
+
+{% if cohort_node_type in [ 'hub', 'relay' ] -%}
+
+tls-servers:
+    - name: {{ cohort_node_type }}-server
+      cert: /home/{{ cohort_user }}/certs/{{ cohort_node_type }}-server.crt
+      key: /home/{{ cohort_user }}/certs/{{ cohort_node_type }}.key
+      requireclientcert: true
+      skipreceptornamescheck: false
+      clientcas: /home/{{ cohort_user }}/certs/ca/ca.crt
+
+{%- endif %}
+
+
+{% if cohort_node_type in [ 'hub', 'relay' ] -%}
+
+tcp-listeners:
+    - port: 2222
+      bindaddr: 0.0.0.0
+      tls: {{ cohort_node_type }}-server
+
+{%- endif %}
+
+{% if cohort_peers | default([]) and cohort_secure -%}
+{% if cohort_node_type in [ 'app', 'host', 'worker' ] -%}
+
+tls-clients:
+    - name: {{ cohort_node_type }}-peer
+      rootcas: /home/{{ cohort_user }}/certs/ca/ca.crt
+      skipreceptornamescheck: false
+      insecureskipverify: false
+      cert: /home/{{ cohort_user }}/certs/{{ cohort_node_type }}-peer.crt
+      key: /home/{{ cohort_user }}/certs/{{ cohort_node_type }}.key
+
+{%- endif %}
+{%- endif %}
+
+
+{% if cohort_peers | default([]) -%}
+{% if cohort_node_type in [ 'app', 'host', 'worker' ] -%}
+
+tcp-peers:
+    {% for peer in cohort_peers -%}
+    - address: {{ peer.address }}
+      {% if cohort_secure -%}
+      tls: {{ cohort_node_type }}-peer
+      {% endif -%}
+      redial: true
+    {%- endfor %}
+
+{%- endif %}
+{%- endif %}

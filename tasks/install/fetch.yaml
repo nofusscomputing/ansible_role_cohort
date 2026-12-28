@@ -1,0 +1,52 @@
+---
+
+  # https://api.github.com/repos/ansible/receptor/releases/tags/v1.6.10
+- name: Get release information for receptor
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/ansible/\
+      receptor/releases/tags/v{{ cohort_version_receptor }}"
+  check_mode: false
+  register: tagged_receptor_release
+
+
+- name: Set receptor downloads facts
+  ansible.builtin.set_fact:
+    receptor_tag: "{{ (receptor_github_release |
+      default(tagged_receptor_release.json.tag_name)) }}"
+    receptor_arch: "{{ arch_convert[ansible_architecture] | default(ansible_architecture) }}"
+
+
+- name: Stat local binary
+  become: false
+  ansible.builtin.stat:
+    path: "/tmp/receptor_\
+      {{ receptor_tag | regex_replace('^v', '') }}_{{ ansible_system | lower }}_\
+      {{ receptor_arch }}.tar.gz"
+    checksum_algorithm: sha256
+  delegate_to: localhost
+  register: bin
+
+
+  # "https://github.com/ansible/receptor/releases/download/v1.6.10/receptor_1.6.10_linux_amd64.tar.gz"
+- name: Download receptor from release {{ receptor_tag }}
+  ansible.builtin.get_url:
+    url: "https://github.com/ansible/receptor/releases/\
+      download/{{ receptor_tag }}/receptor_\
+      {{ receptor_tag | regex_replace('^v', '') }}_{{ ansible_system | lower }}_\
+      {{ receptor_arch }}.tar.gz"
+    dest: /tmp
+    mode: '0644'
+  check_mode: false
+  delegate_to: localhost
+  when: not ansible_check_mode
+
+
+- name: Unarchive receptor release
+  ansible.builtin.unarchive:
+    src: "/tmp/receptor_\
+      {{ receptor_tag | regex_replace('^v', '') }}_{{ ansible_system | lower }}_\
+      {{ receptor_arch }}.tar.gz"
+    dest: "{{ cohort_directory_receptor_install }}"
+  become: true
+  notify:
+    - Restart Receptor

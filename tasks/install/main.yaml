@@ -1,0 +1,70 @@
+---
+
+- name: Check Cohort name specified
+  ansible.builtin.assert:
+    that:
+      - cohort_node_name is defined
+      - cohort_node_name | string | length > 0
+    fail_msg: "cohort_node_name must be defined and have a value."
+  tags:
+    - always
+
+
+- name: Check Receptor Version Specified
+  ansible.builtin.assert:
+    that:
+      - cohort_version_receptor is defined
+      - cohort_version_receptor | string | length > 0
+    fail_msg: "cohort_version_receptor must be defined and have a value."
+  tags:
+    - always
+
+
+- name: Check Cohort type specified
+  ansible.builtin.assert:
+    that:
+      - cohort_node_type is defined
+      - cohort_node_type | string | length > 0
+    fail_msg: "cohort_node_type must be defined and have a value."
+  tags:
+    - always
+
+
+- name: Check Cohort is valid
+  ansible.builtin.assert:
+    that:
+      - cohort_node_type is defined
+      - cohort_node_type in cohort_node_types
+    fail_msg: "cohort_node_type must be a valid value - {{ cohort_node_types }}."
+  tags:
+    - always
+
+
+- name: Fetch
+  ansible.builtin.include_tasks:
+    file: install/fetch.yaml
+    apply:
+      tags:
+        - always
+  tags:
+    - install
+    - never
+
+
+- name: Service
+  ansible.builtin.include_tasks:
+    file: install/service.yaml
+    apply:
+      tags:
+        - always
+  tags:
+    - install
+    - never
+
+
+- name: Configure Cohort
+  ansible.builtin.include_tasks:
+    file: install/config.yaml
+    apply:
+      tags:
+        - always

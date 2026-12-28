@@ -1,0 +1,38 @@
+---
+
+arch_convert:
+  armv6l: armhf
+  armv7l: armhf
+  aarch64: arm64
+  x86_64: amd64
+  i386: i386
+
+cohort_directory_receptor_conf: conf
+cohort_directory_receptor_log: /var/log
+cohort_directory_receptor_install: /bin
+
+cohort_group: ansible
+
+cohort_log_level: debug
+
+cohort_node_name: "{{ ansible_hostname }}"
+
+cohort_node_types:
+  - app
+  - host
+  - hub
+  - relay
+  - worker
+
+cohort_node_type: worker
+
+cohort_peers:
+  - address: 172.16.10.90:2222
+
+cohort_service_name: cohort
+
+cohort_secure: true
+
+cohort_user: ansible
+
+cohort_version_receptor: "{{ lookup( 'ansible.builtin.env', 'RECEPTOR_VERSION' ) }}"
