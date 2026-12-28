@@ -1,0 +1,90 @@
+---
+
+name: 'Test'
+
+
+
+on:
+  workflow_call:
+    inputs:
+      # BRANCH:
+      #   description: Branch to run the Vulnerability scan on
+      #   required: false
+      #   type: string
+      ROLE_TEST_OS_NAME:
+        description: Branch to run the Vulnerability scan on
+        required: true
+        type: string
+      ROLE_TEST_OS_VERSION:
+        description: Branch to run the Vulnerability scan on
+        required: true
+        type: string
+      ROLE_TEST_ANSIBLE_VERSION:
+        default: 2.19
+        description: Branch to run the Vulnerability scan on
+        required: false
+        type: string
+      PYTHON_VERSION:
+        default: '3.12'
+        description: Default Python Version
+        required: false
+        type: string
+
+
+
+env:
+  ROLE_TEST_OS_NAME: ${{ inputs.ROLE_TEST_OS_NAME }}
+  ROLE_TEST_OS_VERSION: ${{ inputs.ROLE_TEST_OS_VERSION }}
+  ROLE_TEST_ANSIBLE_VERSION: ${{ inputs.ROLE_TEST_ANSIBLE_VERSION }}
+  PYTHON_VERSION: ${{ inputs.PYTHON_VERSION }}
+
+
+
+jobs:
+
+
+  test:
+    name: Operating System
+    runs-on: ubuntu-latest
+    steps:
+
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97    # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+
+      - name: Ensure pip updated
+        run: |
+          python -m pip install --upgrade pip
+
+
+      - name: Install Ansible
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible-core==${{ env.ROLE_TEST_ANSIBLE_VERSION }}
+
+
+      - name: Install Dependencies
+        run: |
+          pip install -r molecule/requirements.txt
+
+
+      - name: Run Tests
+        shell: bash
+        run: |
+          molecule test --all
+
+
+      - name: Upload Artifactss
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a    # v7.0.1
+        if: success() || failure()
+        with:
+          name: artifacts-test-${{ inputs.ROLE_TEST_OS_NAME }}-${{ inputs.ROLE_TEST_OS_VERSION }}
+          path: artifacts/*
+          include-hidden-files: true
