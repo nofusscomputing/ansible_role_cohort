@@ -8,7 +8,7 @@ driver:
 platforms:
 
   - name: node-1
-    image: harbor.earth.nww/github/nofusscomputing/ansible-docker-os:dev-${ROLE_TEST_OS_NAME:-debian}-${ROLE_TEST_OS_VERSION:-12}
+    image: nofusscomputing/ansible-docker-os:dev-${ROLE_TEST_OS_NAME:-debian}-${ROLE_TEST_OS_VERSION:-12}
     pre_build_image: true
     override_command: false
     published_ports:
@@ -27,7 +27,7 @@ platforms:
 
 
   - name: node-2
-    image: harbor.earth.nww/github/nofusscomputing/ansible-docker-os:dev-${ROLE_TEST_OS_NAME:-debian}-${ROLE_TEST_OS_VERSION:-13}
+    image: nofusscomputing/ansible-docker-os:dev-${ROLE_TEST_OS_NAME:-debian}-${ROLE_TEST_OS_VERSION:-13}
     pre_build_image: true
     override_command: false
     published_ports:
