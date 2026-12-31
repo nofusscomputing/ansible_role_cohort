@@ -81,6 +81,11 @@ jobs:
           molecule dependency --all
 
 
+      - name: Create artifacts directory
+        run: |
+          mkdir -p artifacts/
+
+
       - name: Run Tests
         shell: bash
         run: |
